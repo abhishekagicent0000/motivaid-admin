@@ -1,65 +1,120 @@
-import Image from "next/image";
+import Sidebar from "@/components/Sidebar";
+import TopBar from "@/components/TopBar";
+import StatsCard from "@/components/StatsCard";
+import DataTable from "@/components/DataTable";
+import { getRecentUsers } from "@/lib/db";
+import {
+  FiUser,
+  FiUsers,
+  FiHelpCircle,
+  FiMessageCircle,
+  FiCheckCircle,
+  FiPauseCircle,
+} from "react-icons/fi";
+import { getTotalUsers, getRoleCount } from "@/lib/db";
 
-export default function Home() {
+export default async function Home() {
+  // fetch counts from DB
+  const [totalUsers, studentCount, counselorCount] = await Promise.all([
+    getTotalUsers(),
+    getRoleCount("STUDENT"),
+    getRoleCount("COUNSELOR"),
+  ]);
+
+  const dashboardStats = [
+    {
+      title: "Total Users",
+      value: String(totalUsers),
+      icon: <FiUsers size={24} />,
+      trend: undefined,
+      trendPositive: true,
+      color: "blue",
+    },
+    {
+      title: "Total Students",
+      value: String(studentCount),
+      icon: <FiUser size={24} />,
+      trend: undefined,
+      trendPositive: true,
+      color: "green",
+    },
+    {
+      title: "Total Counselors",
+      value: String(counselorCount),
+      icon: <FiHelpCircle size={24} />,
+      trend: undefined,
+      trendPositive: true,
+      color: "purple",
+    },
+    {
+      title: "Messages",
+      value: "86",
+      icon: <FiMessageCircle size={24} />,
+      trend: "-4.0%",
+      trendPositive: false,
+      color: "orange",
+    },
+  ];
+
+  const rawRecent = await getRecentUsers(5);
+  const recentUsers = rawRecent.map((u) => ({
+    id: `U-${u.user_id}`,
+    name: u.email_id.split("@")[0] || u.email_id,
+    email: u.email_id,
+    status: u.is_blocked ? (
+      <span className="inline-flex items-center gap-1 px-3 py-1 bg-red-100 text-red-700 text-xs font-semibold rounded-full">
+        <FiPauseCircle size={14} /> Blocked
+      </span>
+    ) : (
+      <span className="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-700 text-xs font-semibold rounded-full">
+        <FiCheckCircle size={14} /> Active
+      </span>
+    ),
+    joinDate: new Date(u.created_datetime).toISOString().slice(0, 10),
+  }));
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="flex bg-gray-50 min-h-screen">
+      {/* Sidebar */}
+      <Sidebar />
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col">
+        {/* Top Bar */}
+        <TopBar />
+
+        {/* Content */}
+        <div className="flex-1 p-8">
+          {/* Stats Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            {dashboardStats.map((stat, idx) => (
+              <StatsCard
+                key={idx}
+                title={stat.title}
+                value={stat.value}
+                icon={stat.icon}
+                trend={stat.trend}
+                trendPositive={stat.trendPositive}
+                color={stat.color}
+              />
+            ))}
+          </div>
+
+          {/* Data Table */}
+          <DataTable
+            title="Recent Users"
+            icon={<FiUsers size={20} />}
+            columns={[
+              { key: "id", header: "User ID" },
+              { key: "name", header: "Name" },
+              { key: "email", header: "Email" },
+              { key: "status", header: "Status" },
+              { key: "joinDate", header: "Join Date" },
+            ]}
+            rows={recentUsers}
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </div>
     </div>
   );
 }
